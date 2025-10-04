@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>모의 쇼핑몰 — 소설용</title>
+  <style>
+    body{font-family:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0; padding:0; background:#f5f5f7}
+    header{background:#111;color:white;padding:20px;text-align:center}
+    .container{max-width:1000px;margin:30px auto;padding:0 16px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+    .card{background:white;border-radius:8px;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,0.08)}
+    img{width:100%;height:160px;object-fit:cover;border-radius:6px}
+    .title{font-weight:600;margin:10px 0 6px}
+    .price{color:#e53935;font-weight:700}
+    .old{color:#9e9e9e;text-decoration:line-through;margin-left:8px;font-weight:500}
+    .desc{font-size:13px;color:#555;margin:8px 0}
+    .btn{display:inline-block;padding:8px 12px;border-radius:6px;background:#111;color:white;text-decoration:none;cursor:pointer}
+    #cart{position:fixed;right:18px;bottom:18px;background:#fff;padding:12px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.12);min-width:220px}
+    #cart h4{margin:0 0 8px;font-size:15px}
+    .cart-item{font-size:13px;margin-bottom:6px}
+    .checkout{margin-top:8px}
+    footer{text-align:center;color:#777;padding:24px 0}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>달빛상점 (소설용)</h1>
+    <div style="font-size:14px;opacity:0.9">모의 쇼핑몰 — 결제는 모의결제입니다</div>
+  </header>
+
+  <main class="container">
+    <section>
+      <h2>추천 상품</h2>
+      <div id="products" class="grid"></div>
+    </section>
+  </main>
+
+  <div id="cart">
+    <h4>장바구니</h4>
+    <div id="cart-items">비어있음</div>
+    <div class="checkout">
+      <div style="margin-top:8px">총액: <span id="total">0</span>원</div>
+      <button id="pay" class="btn" style="width:100%;margin-top:8px">모의 결제하기</button>
+    </div>
+  </div>
+
+  <footer>
+    © 소설속 쇼핑몰 • 배송/환불은 소설 내 설정입니다
+  </footer>
+
+  <script>
+    let products = [];
+    let cart = [];
+
+    function format(n){ return n.toLocaleString('ko-KR') }
+
+    async function loadProducts(){
+      try{
+        const res = await fetch('products.json');
+        products = await res.json();
+      }catch(e){
+        products = [
+          {id:1,title:'테스트 상품',price:10000,image:'https://via.placeholder.com/400x300',description:'설명'}
+        ];
+      }
+      renderProducts();
+    }
+
+    function renderProducts(){
+      const wrap = document.getElementById('products');
+      wrap.innerHTML = '';
+      products.forEach(p=>{
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <img src="${p.image}" alt="${p.title}">
+          <div class="title">${p.title}</div>
+          <div><span class="price">${format(p.price)}원</span>${p.old_price?'<span class="old">'+format(p.old_price)+'원</span>':''}</div>
+          <div class="desc">${p.description}</div>
+          <div style="margin-top:8px"><button class="btn" data-id="${p.id}">장바구니에 담기</button></div>
+        `;
+        wrap.appendChild(card);
+      });
+      document.querySelectorAll('.btn[data-id]').forEach(b=>{
+        b.addEventListener('click', e=>{
+          const id = Number(e.currentTarget.dataset.id);
+          addToCart(id);
+        });
+      });
+    }
+
+    function addToCart(id){
+      const p = products.find(x=>x.id===id);
+      if(!p) return;
+      const existing = cart.find(c=>c.id===id);
+      if(existing) existing.qty++;
+      else cart.push({id:p.id,title:p.title,price:p.price,qty:1});
+      renderCart();
+    }
+
+    function renderCart(){
+      const el = document.getElementById('cart-items');
+      if(cart.length===0){ el.innerText='비어있음'; document.getElementById('total').innerText='0'; return; }
+      el.innerHTML = '';
+      let total = 0;
+      cart.forEach(item=>{
+        total += item.price * item.qty;
+        const div = document.createElement('div');
+        div.className='cart-item';
+        div.innerHTML = `${item.title} × ${item.qty} — ${format(item.price*item.qty)}원 <button data-id="${item.id}" style="margin-left:8px">-</button>`;
+        el.appendChild(div);
+        div.querySelector('button').addEventListener('click', ()=>{
+          item.qty--;
+          if(item.qty<=0) cart = cart.filter(c=>c.id!==item.id);
+          renderCart();
+        });
+      });
+      document.getElementById('total').innerText = format(total);
+    }
+
+    document.getElementById('pay').addEventListener('click', ()=>{
+      if(cart.length===0){ alert('장바구니가 비어있습니다'); return; }
+      const order = {
+        orderId: 'MOCK-'+Date.now(),
+        date: new Date().toLocaleString(),
+        items: cart,
+        total: document.getElementById('total').innerText
+      };
+      alert('결제 완료(모의)\n주문번호: ' + order.orderId + '\n총액: ' + order.total + '\n(이메일 전송은 소설 내 설정)');
+      cart = [];
+      renderCart();
+    });
+
+    loadProducts();
+  </script>
+</body>
+</html>
